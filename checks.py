@@ -42,7 +42,6 @@ def is_blank(text):
     return text.strip() == ""
 
 
-
 def parse_price(text):
     """Return the price as a Decimal, or None if it isn't a number."""
     try:
@@ -52,7 +51,6 @@ def parse_price(text):
     if not price.is_finite():  # Decimal also accepts "NaN" and "Infinity"
         return None
     return price
-
 
 
 def parse_date(text):
@@ -94,6 +92,7 @@ def no_duplicate_customers(columns, rows):
         seen.add(customer)
     return bad
 
+
 # Missing and unknown values
 
 def required_fields_filled(columns, rows):
@@ -122,6 +121,7 @@ def status_is_known(columns, rows):
             bad.append(row["line"])
     return bad
 
+
 # Prices
 
 def price_is_positive(columns, rows):
@@ -145,6 +145,7 @@ def price_matches_plan(columns, rows):
         if price != rules.PLAN_PRICES[plan]:
             bad.append(row["line"])
     return bad
+
 
 # Dates
 
@@ -189,6 +190,7 @@ def status_matches_dates(columns, rows):
             bad.append(row["line"])
     return bad
 
+
 CHECKS = [
     ("columns_match",
      "A renamed, missing or extra column, which would show up as empty values in the report.",
@@ -199,7 +201,7 @@ CHECKS = [
     ("no_duplicate_customers",
      "The same subscription being counted twice.",
      no_duplicate_customers),
-         ("required_fields_filled",
+    ("required_fields_filled",
      "Rows without a customer, plan, price, start date or status.",
      required_fields_filled),
     ("plan_is_known",
@@ -208,13 +210,13 @@ CHECKS = [
     ("status_is_known",
      "Status typos like 'actve' or 'ACTIVE ' that a filter on 'active' would miss.",
      status_is_known),
-         ("price_is_positive",
+    ("price_is_positive",
      "Prices that are not a number, zero or negative, which would break the revenue total.",
      price_is_positive),
     ("price_matches_plan",
      "A customer recorded with the wrong price for their plan.",
      price_matches_plan),
-         ("dates_are_valid",
+    ("dates_are_valid",
      "Dates in the wrong format, or dates that don't exist.",
      dates_are_valid),
     ("end_after_start",
