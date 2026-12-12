@@ -67,6 +67,33 @@ def no_duplicate_customers(columns, rows):
         seen.add(customer)
     return bad
 
+# Missing and unknown values
+
+def required_fields_filled(columns, rows):
+    bad = []
+    for row in rows:
+        if any(is_blank(row[field]) for field in rules.REQUIRED_FIELDS):
+            bad.append(row["line"])
+    return bad
+
+
+def plan_is_known(columns, rows):
+    bad = []
+    for row in rows:
+        plan = row["plan"]
+        if not is_blank(plan) and plan not in rules.PLAN_PRICES:
+            bad.append(row["line"])
+    return bad
+
+
+def status_is_known(columns, rows):
+    # Exact match only: "Active" or "active " would be missed by a filter on "active".
+    bad = []
+    for row in rows:
+        status = row["status"]
+        if not is_blank(status) and status not in rules.STATUSES:
+            bad.append(row["line"])
+    return bad
 
 CHECKS = [
     ("columns_match",
@@ -78,4 +105,13 @@ CHECKS = [
     ("no_duplicate_customers",
      "The same subscription being counted twice.",
      no_duplicate_customers),
+         ("required_fields_filled",
+     "Rows without a customer, plan, price, start date or status.",
+     required_fields_filled),
+    ("plan_is_known",
+     "Plan names like 'premum' that would fall out of every per-plan total.",
+     plan_is_known),
+    ("status_is_known",
+     "Status typos like 'actve' or 'ACTIVE ' that a filter on 'active' would miss.",
+     status_is_known),
 ]
