@@ -1,0 +1,45 @@
+{
+  "file": "data/subscriptions.csv",
+  "seed": 42,
+  "rows": 203,
+  "planted": {
+    "end_after_start": [
+      75,
+      150,
+      163,
+      181
+    ],
+    "required_fields_filled": [
+      12,
+      91,
+      139,
+      147
+    ],
+    "price_is_positive": [
+      99,
+      114,
+      178
+    ],
+    "price_matches_plan": [
+      20,
+      92,
+      136,
+      176
+    ],
+    "dates_are_valid": [
+      100,
+      119,
+      177
+    ],
+    "status_is_known": [
+      43,
+      128,
+      204
+    ],
+    "no_duplicate_customers": [
+      189,
+      198,
+      202
+    ]
+  }
+}
