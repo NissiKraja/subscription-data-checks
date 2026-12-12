@@ -13,6 +13,7 @@ the check responsible for that problem reports it. The other checks skip the row
 """
 
 import csv
+from decimal import Decimal, InvalidOperation
 
 import rules
 
@@ -37,6 +38,18 @@ def read_file(path):
 
 def is_blank(text):
     return text.strip() == ""
+
+
+
+def parse_price(text):
+    """Return the price as a Decimal, or None if it isn't a number."""
+    try:
+        price = Decimal(text)
+    except InvalidOperation:
+        return None
+    if not price.is_finite():  # Decimal also accepts "NaN" and "Infinity"
+        return None
+    return price
 
 
 # Checks on the whole file
@@ -95,6 +108,30 @@ def status_is_known(columns, rows):
             bad.append(row["line"])
     return bad
 
+# Prices
+
+def price_is_positive(columns, rows):
+    bad = []
+    for row in rows:
+        if is_blank(row["price"]):
+            continue  # left to required_fields_filled
+        price = parse_price(row["price"])
+        if price is None or price <= 0:
+            bad.append(row["line"])
+    return bad
+
+
+def price_matches_plan(columns, rows):
+    bad = []
+    for row in rows:
+        plan = row["plan"]
+        price = parse_price(row["price"])
+        if plan not in rules.PLAN_PRICES or price is None or price <= 0:
+            continue  # unknown plans and bad prices have their own checks
+        if price != rules.PLAN_PRICES[plan]:
+            bad.append(row["line"])
+    return bad
+
 CHECKS = [
     ("columns_match",
      "A renamed, missing or extra column, which would show up as empty values in the report.",
@@ -114,4 +151,10 @@ CHECKS = [
     ("status_is_known",
      "Status typos like 'actve' or 'ACTIVE ' that a filter on 'active' would miss.",
      status_is_known),
+         ("price_is_positive",
+     "Prices that are not a number, zero or negative, which would break the revenue total.",
+     price_is_positive),
+    ("price_matches_plan",
+     "A customer recorded with the wrong price for their plan.",
+     price_matches_plan),
 ]
