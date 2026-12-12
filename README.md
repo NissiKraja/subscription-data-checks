@@ -237,3 +237,53 @@ The example dates come from the committed file. If you run the generator again o
 - **A real price change.** The price list is written in `rules.py`. If a plan's price changes, every row of that plan fails `price_matches_plan` until someone updates the code.
 - **An extra value after the last column.** If a row has a seventh value, the checks ignore it.
 - **Wrong row limits.** 100 and 10,000 are guesses, not numbers from the team.
+
+
+## Decisions
+
+- **Python, standard library only.** You only need Python itself, so it runs on any computer without setting anything up.
+- **The rules are written once, in `rules.py`.** The columns, plans, prices, statuses and row limits live there, so the generator and the checks can't disagree.
+- **One problem, one failing check.** If a value is missing or can't be read, only the check responsible for that problem reports it, and the other checks skip the row. Otherwise one broken date would fail three checks at once and the report would be confusing.
+- **The columns are checked first.** Every other check reads the columns, so if they are wrong the rest are skipped instead of crashing or reporting nonsense.
+- **Every failed check stops the load.** No warnings for now. If any check fails, the program ends with exit code 1, so a scheduler can stop the file from being loaded. If the file can't be read at all, it ends with exit code 2.
+- **Duplicates are defined by `customer_id`.** The report shows the second and later rows of a customer, not the first one, because the first one is the "real" row.
+- **Rows are shown by their line number in the file** (the header is line 1), so you can open the file and find the row straight away. The report shows at most 5 line numbers per check, then "and N more".
+- **Exact matches for plans and statuses.** `Active` or `"active "` count as wrong, because a report that filters on `active` would miss them.
+- **Prices are read as `Decimal`, not `float`.** Floats can't store most decimal amounts exactly, so a correct price could look wrong.
+- **Dates are compared with the day the checks run.** That's how rule 8 knows whether an end date has passed.
+- **The sample data comes out the same on every run.** `generate_data.py` uses a fixed random seed (42), so the same faults always land on the same lines and the checks will always give the same report. The dates are counted back from the day you run it, so the subscriptions always look current. To get a different random file, run it with `--seed` and another number; running it again without `--seed` brings the original back.
+
+## What I left out
+
+- **Warning levels.** Some problems could warn instead of blocking the load (for example a row count that is a bit low). For now every failure blocks.
+- **A config file.** Prices, allowed values and row limits are in `rules.py`, so changing them means changing code.
+- **Comparing with earlier files.** The checks only look at one file at a time.
+- **Very large files.** The whole file is read into memory, which is fine for 10,000 rows but not for millions.
+
+## What I would do next with more time
+
+- Move the prices, statuses and row limits into a config file, so a price change doesn't need a code change.
+- Compare each file with yesterday's, to catch a sudden drop in rows or customers and the same file being sent twice.
+- Add JSON output for the scheduler, so it can read which checks failed without parsing the text report.
+- Run the tests automatically on every push with GitHub Actions.
+
+## What I added beyond the task
+
+- **`--clean` mode** in the generator. It writes the same 200 rows without faults, to show the checks don't give false alarms.
+- **`data/planted_faults.json`,** the line numbers of every planted fault, so you can check the report against it without trusting me.
+- **Tests** (`tests/test_checks.py`). They check the planted faults, the clean file, 20 other random files, the four checks that have no planted fault, and the exit codes.
+- **Exit code 2** with a plain message when the file is missing or can't be read, so a scheduler can tell "bad file" apart from "no file".
+- **`SKIP` in the report** when the columns are wrong, with the expected and found columns.
+- **`--seed`** in the generator, to make a different random file.
+
+## How I used AI
+
+## How I used AI
+
+I used Claude (Anthropic's AI assistant) as a support tool during this task, so I want to be exact about where it helped.
+
+- I proposed the step-by-step plan, the data rules, and the list of checks, and used Claude to help refine them.
+- I wrote most of the code in `rules.py`, `generate_data.py`, `checks.py`, `run_checks.py`, and `tests/test_checks.py`, asking Claude for assistance when I got stuck on specific parts.
+- Claude reviewed my repository after each step and pointed out problems, for example a README bullet that contradicted the code and files missing their final newline. Claude also helped me write the README.
+
+What I did myself: I mapped out and worked through the plan one step at a time, built and ran everything on my own computer, verified the output against the planted faults, made every commit, and made the key design decisions (for example counting the dates back from today instead of using fixed dates). 
