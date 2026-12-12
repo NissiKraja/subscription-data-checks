@@ -13,6 +13,8 @@ the check responsible for that problem reports it. The other checks skip the row
 """
 
 import csv
+import re
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 import rules
@@ -50,6 +52,18 @@ def parse_price(text):
     if not price.is_finite():  # Decimal also accepts "NaN" and "Infinity"
         return None
     return price
+
+
+
+def parse_date(text):
+    """Return the date, or None if it isn't a real date written as YYYY-MM-DD."""
+    # strptime alone would also accept "2026-3-5", so the format is checked first.
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+        return None
+    try:
+        return datetime.strptime(text, rules.DATE_FORMAT).date()
+    except ValueError:  # a date that doesn't exist, like 2026-02-30
+        return None
 
 
 # Checks on the whole file
@@ -132,6 +146,49 @@ def price_matches_plan(columns, rows):
             bad.append(row["line"])
     return bad
 
+# Dates
+
+def dates_are_valid(columns, rows):
+    bad = []
+    for row in rows:
+        # A missing start date is left to required_fields_filled, and end_date may be empty.
+        dates = [row["start_date"], row["end_date"]]
+        if any(not is_blank(text) and parse_date(text) is None for text in dates):
+            bad.append(row["line"])
+    return bad
+
+
+def end_after_start(columns, rows):
+    bad = []
+    for row in rows:
+        start = parse_date(row["start_date"])
+        end = parse_date(row["end_date"])
+        if start and end and end < start:  # missing or broken dates have their own checks
+            bad.append(row["line"])
+    return bad
+
+
+def status_matches_dates(columns, rows):
+    today = date.today()
+    bad = []
+    for row in rows:
+        status = row["status"]
+        end = parse_date(row["end_date"])
+        if status not in rules.STATUSES:
+            continue  # left to status_is_known
+        if not is_blank(row["end_date"]) and end is None:
+            continue  # left to dates_are_valid
+
+        if status == "active":
+            wrong = end is not None and end < today  # it has already ended
+        elif status == "cancelled":
+            wrong = end is None  # a cancelled subscription needs an end date
+        else:
+            wrong = end is None or end >= today  # an expired one must have ended already
+        if wrong:
+            bad.append(row["line"])
+    return bad
+
 CHECKS = [
     ("columns_match",
      "A renamed, missing or extra column, which would show up as empty values in the report.",
@@ -157,4 +214,13 @@ CHECKS = [
     ("price_matches_plan",
      "A customer recorded with the wrong price for their plan.",
      price_matches_plan),
+         ("dates_are_valid",
+     "Dates in the wrong format, or dates that don't exist.",
+     dates_are_valid),
+    ("end_after_start",
+     "Subscriptions that end before they start.",
+     end_after_start),
+    ("status_matches_dates",
+     "A status that doesn't fit the dates, like an 'active' subscription that already ended.",
+     status_matches_dates),
 ]
