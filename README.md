@@ -278,8 +278,6 @@ The example dates come from the committed file. If you run the generator again o
 
 ## How I used AI
 
-## How I used AI
-
 I used Claude (Anthropic's AI assistant) as a support tool during this task, so I want to be exact about where it helped.
 
 - I proposed the step-by-step plan, the data rules, and the list of checks, and used Claude to help refine them.
